@@ -10,21 +10,28 @@
    ONE-TIME SUPABASE SQL (Supabase dashboard → SQL Editor → run):
 
    create table public.scans (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-     file_name text not null,
-     duration numeric,
-     label text not null,          -- 'genuine' | 'ai' | 'inconclusive'
-     risk text not null,           -- 'Low' | 'Medium' | 'High'
-     fake_score numeric,           -- 0..1 probability of AI-generated
-     scores jsonb,                 -- raw model output
-     model text,
-     created_at timestamptz not null default now()
-   );
-   alter table public.scans enable row level security;
-   create policy "select own" on public.scans for select using (auth.uid() = user_id);
-   create policy "insert own" on public.scans for insert with check (auth.uid() = user_id);
-   create policy "delete own" on public.scans for delete using (auth.uid() = user_id);
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  file_name text not null,
+  duration numeric,
+  label text not null,
+  risk text not null,
+  fake_score numeric,
+  scores jsonb,
+  model text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.scans enable row level security;
+
+create policy "select own" on public.scans
+for select using (auth.uid() = user_id);
+
+create policy "insert own" on public.scans
+for insert with check (auth.uid() = user_id);
+
+create policy "delete own" on public.scans
+for delete using (auth.uid() = user_id);
    ===================================================================== */
 
 /* ------------------------- CONFIG (edit these) ------------------------- */
