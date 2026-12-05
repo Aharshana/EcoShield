@@ -29,8 +29,8 @@
 
 /* ------------------------- CONFIG (edit these) ------------------------- */
 const CONFIG = {
-  SUPABASE_URL: "",        // e.g. https://abcdxyz.supabase.co
-  SUPABASE_ANON_KEY: "",   // Project Settings → API → "anon public" key (NOT service_role!)
+  SUPABASE_URL: "https://dnvutkwiafnfvlcdnrcw.supabase.co/rest/v1/",        // e.g. https://abcdxyz.supabase.co
+  SUPABASE_ANON_KEY: "sb_publishable_tkMWD1HcVzL6xcn5k_qOAw_LT7HvgH5",   // Project Settings → API → "anon public" key (NOT service_role!)
 
   // Hugging Face model id used for detection. It MUST have ONNX weights
   // (an /onnx folder) to run with Transformers.js, and be an audio-classification
