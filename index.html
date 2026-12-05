@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EchoShield AI – Detect the Fake. Protect the Voice.</title>
+  <meta name="description" content="EchoShield AI detects AI-generated and cloned voices in audio recordings." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main id="app" aria-live="polite"></main>
+  <footer class="footer">
+    <span>© <span id="year"></span> EchoShield AI</span>
+    <span>Automated detection is probabilistic and is not proof of fraud or identity.</span>
+  </footer>
+  <div id="toasts" class="toasts"></div>
+
+  <!-- Supabase client (auth + database). Pinned version. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
