@@ -38,7 +38,8 @@ for delete using (auth.uid() = user_id);
 const CONFIG = {
   SUPABASE_URL: "https://dnvutkwiafnfvlcdnrcw.supabase.co/rest/v1/",        // e.g. https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY: "sb_publishable_tkMWD1HcVzL6xcn5k_qOAw_LT7HvgH5",   // Project Settings → API → "anon public" key (NOT service_role!)
-
+CONFIG.SUPABASE_URL = CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "").replace(/\/(rest|auth)\/v1.*$/, "");
+CONFIG.SUPABASE_ANON_KEY = CONFIG.SUPABASE_ANON_KEY.trim();
   // Hugging Face model id used for detection. It MUST have ONNX weights
   // (an /onnx folder) to run with Transformers.js, and be an audio-classification
   // model whose labels distinguish real vs fake (e.g. "real"/"fake", "bonafide"/"spoof").
