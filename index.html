@@ -2,23 +2,606 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EchoShield AI – Detect the Fake. Protect the Voice.</title>
-  <meta name="description" content="EchoShield AI detects AI-generated and cloned voices in audio recordings." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoShield AI — Detect the Fake. Protect the Voice. (SIH26104)</title>
+  <meta name="description" content="EchoShield AI (SIH26104): AI-powered voice cloning and impersonation detection." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <header id="nav"></header>
-  <main id="app" aria-live="polite"></main>
-  <footer class="footer">
-    <span>© <span id="year"></span> EchoShield AI</span>
-    <span>Automated detection is probabilistic and is not proof of fraud or identity.</span>
-  </footer>
-  <div id="toasts" class="toasts"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
 
-  <!-- Supabase client (auth + database). Pinned version. -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="app.js"></script>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#landing" class="brand" data-route="landing">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12v-1m3 3V8m3 5v-3"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>EchoShield AI</strong>
+          <small>SIH26104</small>
+        </span>
+      </a>
+
+      <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="nav-links" class="nav-links">
+        <a href="#landing" class="nav-link" data-route="landing">Home</a>
+        <a href="#dashboard" class="nav-link auth-only hidden" data-route="dashboard">Dashboard</a>
+        <a href="#scanner" class="nav-link" data-route="scanner">New Scan</a>
+        <a href="#history" class="nav-link auth-only hidden" data-route="history">History</a>
+        <a href="#profile" class="nav-link auth-only hidden" data-route="profile">Profile</a>
+
+        <div class="nav-actions">
+          <a href="#login" class="btn btn-ghost btn-sm public-only" data-route="login">Log In</a>
+          <a href="#register" class="btn btn-primary btn-sm public-only" data-route="register">Get Started</a>
+          <button type="button" id="nav-logout-btn" class="btn btn-ghost btn-sm auth-only hidden">Logout</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- 1. LANDING PAGE -->
+    <section id="page-landing" class="page active">
+      <div class="container">
+        <div class="hero">
+          <div class="hero-content">
+            <div class="pill-badge">
+              <span class="pulse-dot"></span>
+              SIH26104 • Real-Time Browser ONNX Anti-Spoofing
+            </div>
+            <h1 class="hero-title">Detect the Fake. <span class="gradient-text">Protect the Voice.</span></h1>
+            <p class="hero-subtitle">
+              EchoShield AI analyzes uploaded or microphone-recorded speech using a genuine pretrained Wav2Vec2 ONNX anti-spoofing model directly in your browser to flag potential AI voice cloning and impersonation.
+            </p>
+            <div class="hero-cta">
+              <button type="button" id="hero-start-btn" class="btn btn-primary btn-lg">
+                Start Scanning
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+              <a href="#landing" class="btn btn-outline btn-lg" data-scroll="how-it-works">How It Works</a>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <strong>Wav2Vec2 ONNX</strong>
+                <span>Pretrained Anti-Spoof AI</span>
+              </div>
+              <div class="hero-stat">
+                <strong>Zero Retention</strong>
+                <span>Processed In-Browser</span>
+              </div>
+              <div class="hero-stat">
+                <strong>Calibrated Risk</strong>
+                <span>Genuine / Suspicious / Inconclusive</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="card scanner-preview-card">
+              <div class="preview-header">
+                <span class="status-chip chip-blue">Live ONNX Pipeline</span>
+                <span class="mono-tag">16kHz Mono • Float32</span>
+              </div>
+              <div class="preview-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="preview-metrics">
+                <div>
+                  <small>Model</small>
+                  <strong>deepfake-audio-wav2vec2-ONNX</strong>
+                </div>
+                <div>
+                  <small>Execution</small>
+                  <strong>Client-Side WebAssembly</strong>
+                </div>
+              </div>
+              <p class="preview-caption">
+                Decorative preview only. Real detections run the neural network directly on your decoded audio waveform.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <section class="section-block" id="features">
+          <div class="section-head">
+            <div class="section-label">Core Capabilities</div>
+            <h2>Built for Speed, Privacy &amp; Real AI Detection</h2>
+          </div>
+          <div class="grid-3">
+            <article class="card feature-card">
+              <div class="feature-icon">🎙️</div>
+              <h3>Upload &amp; Live Mic Recording</h3>
+              <p>Analyze WAV, MP3, OGG, FLAC, or WebM files, or record live from your microphone via MediaRecorder.</p>
+            </article>
+            <article class="card feature-card">
+              <div class="feature-icon">🧠</div>
+              <h3>Real Pretrained ONNX Model</h3>
+              <p>Runs <code>ai8shiro/deepfake-audio-wav2vec2-ONNX</code> via Transformers.js directly in your browser.</p>
+            </article>
+            <article class="card feature-card">
+              <div class="feature-icon">🛡️</div>
+              <h3>Privacy by Design</h3>
+              <p>Audio is analyzed locally in memory and never stored permanently by default.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-block" id="how-it-works">
+          <div class="section-head">
+            <div class="section-label">Workflow</div>
+            <h2>How EchoShield AI Works</h2>
+          </div>
+          <div class="grid-4">
+            <div class="card step-card">
+              <span class="step-num">01</span>
+              <h3>Load Audio</h3>
+              <p>Upload an audio clip or record speech through your browser microphone.</p>
+            </div>
+            <div class="card step-card">
+              <span class="step-num">02</span>
+              <h3>Resample to 16 kHz</h3>
+              <p>Web Audio API decodes the first 30s into clean 16 kHz mono PCM samples.</p>
+            </div>
+            <div class="card step-card">
+              <span class="step-num">03</span>
+              <h3>Run ONNX Model</h3>
+              <p>Transformers.js evaluates bonafide vs. spoof acoustic features in real time.</p>
+            </div>
+            <div class="card step-card">
+              <span class="step-num">04</span>
+              <h3>Review &amp; Save</h3>
+              <p>Inspect calibrated risk score, safety actions, and export JSON or PDF reports.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 2. LOGIN PAGE -->
+    <section id="page-login" class="page hidden">
+      <div class="container auth-container">
+        <div class="card auth-card">
+          <div class="auth-header">
+            <span class="status-chip chip-blue">Secure Access</span>
+            <h2>Sign In to EchoShield AI</h2>
+            <p>Sign in to access your dashboard and saved scan history.</p>
+          </div>
+          <form id="login-form" novalidate>
+            <div class="form-group">
+              <label for="login-email">Email Address</label>
+              <input type="email" id="login-email" required placeholder="analyst@organization.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <div class="input-with-btn">
+                <input type="password" id="login-password" required minlength="6" placeholder="Enter your password" autocomplete="current-password" />
+                <button type="button" class="toggle-pw" data-target="login-password">Show</button>
+              </div>
+            </div>
+            <div id="login-error" class="alert alert-error hidden"></div>
+            <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full">Sign In</button>
+          </form>
+          <p class="auth-footer">
+            No account? <a href="#register" data-route="register">Create one</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. REGISTRATION PAGE -->
+    <section id="page-register" class="page hidden">
+      <div class="container auth-container">
+        <div class="card auth-card">
+          <div class="auth-header">
+            <span class="status-chip chip-purple">New Account</span>
+            <h2>Create Your Account</h2>
+            <p>Track scans and export forensic voice detection reports.</p>
+          </div>
+          <form id="register-form" novalidate>
+            <div class="form-group">
+              <label for="reg-name">Full Name</label>
+              <input type="text" id="reg-name" required minlength="2" placeholder="Priya Sharma" autocomplete="name" />
+            </div>
+            <div class="form-group">
+              <label for="reg-org">Organization (Optional)</label>
+              <input type="text" id="reg-org" placeholder="Cyber Defense Unit" autocomplete="organization" />
+            </div>
+            <div class="form-group">
+              <label for="reg-email">Email Address</label>
+              <input type="email" id="reg-email" required placeholder="analyst@organization.com" autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Password (min 8 chars)</label>
+              <div class="input-with-btn">
+                <input type="password" id="reg-password" required minlength="8" placeholder="Create password" autocomplete="new-password" />
+                <button type="button" class="toggle-pw" data-target="reg-password">Show</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="reg-confirm">Confirm Password</label>
+              <input type="password" id="reg-confirm" required minlength="8" placeholder="Repeat password" autocomplete="new-password" />
+            </div>
+            <div id="register-error" class="alert alert-error hidden"></div>
+            <div id="register-success" class="alert alert-success hidden"></div>
+            <button type="submit" id="register-submit-btn" class="btn btn-primary btn-full">Create Account</button>
+          </form>
+          <p class="auth-footer">
+            Already registered? <a href="#login" data-route="login">Sign in</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DASHBOARD -->
+    <section id="page-dashboard" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <div>
+            <span class="section-label">Security Operations</span>
+            <h1>Welcome, <span id="dash-user-name">Analyst</span></h1>
+          </div>
+          <div class="header-actions">
+            <a href="#scanner" class="btn btn-primary" data-route="scanner">+ New Scan</a>
+          </div>
+        </div>
+
+        <div class="grid-4 kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">Total Scans</span>
+            <strong class="kpi-value" id="kpi-total">0</strong>
+            <small class="kpi-sub" id="storage-mode-label">Browser Storage</small>
+          </div>
+          <div class="card kpi-card kpi-genuine">
+            <span class="kpi-label">Genuine Voice</span>
+            <strong class="kpi-value" id="kpi-genuine">0</strong>
+            <small class="kpi-sub">Low spoof probability</small>
+          </div>
+          <div class="card kpi-card kpi-suspicious">
+            <span class="kpi-label">Suspicious Voice</span>
+            <strong class="kpi-value" id="kpi-suspicious">0</strong>
+            <small class="kpi-sub">Potential AI clone</small>
+          </div>
+          <div class="card kpi-card kpi-avg">
+            <span class="kpi-label">Avg. Risk Score</span>
+            <strong class="kpi-value" id="kpi-avg-risk">0%</strong>
+            <small class="kpi-sub" id="kpi-inconclusive-sub">0 Inconclusive</small>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card chart-card">
+            <div class="card-head">
+              <h3>Detection Breakdown &amp; Risk Trend</h3>
+              <span class="mono-tag">Live Metrics</span>
+            </div>
+            <div class="charts-wrap">
+              <div class="chart-box">
+                <canvas id="dash-donut-chart" width="220" height="220"></canvas>
+                <div id="dash-donut-legend" class="chart-legend"></div>
+              </div>
+              <div class="chart-box chart-box-wide">
+                <canvas id="dash-trend-chart" width="420" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card quick-scan-card">
+            <div class="card-head">
+              <h3>Quick Audio Scanner</h3>
+              <span class="status-chip chip-purple">Instant</span>
+            </div>
+            <label for="quick-file-input" class="dropzone dropzone-compact" id="quick-dropzone">
+              <input type="file" id="quick-file-input" accept=".wav,.mp3,.ogg,.flac,.webm,.m4a,audio/*" hidden />
+              <span class="drop-icon">⬆️</span>
+              <strong>Drop WAV / MP3 Audio</strong>
+              <small>or click to browse (max 10 MB)</small>
+            </label>
+            <a href="#scanner" class="btn btn-outline btn-full" data-route="scanner">Open Mic Recorder</a>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <h3>Recent Scans</h3>
+            <a href="#history" class="text-link" data-route="history">View All &rarr;</a>
+          </div>
+          <div id="dash-recent-empty" class="empty-state hidden">
+            <p>No scans yet. Upload or record audio to generate your first report.</p>
+          </div>
+          <div class="table-responsive" id="dash-recent-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Source</th>
+                  <th>Date</th>
+                  <th>Risk Score</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="dash-recent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. AUDIO SCANNER -->
+    <section id="page-scanner" class="page hidden">
+      <div class="container scanner-container">
+        <div class="page-header">
+          <div>
+            <span class="section-label">Voice Forensics</span>
+            <h1>Audio Detection</h1>
+          </div>
+          <span class="mono-tag">Max 10 MB • First 30s analyzed</span>
+        </div>
+
+        <div class="scanner-layout">
+          <div class="card scanner-input-card">
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-tab="upload">Upload Audio</button>
+              <button type="button" class="tab-btn" data-tab="record">Record Microphone</button>
+            </div>
+
+            <div id="panel-upload" class="tab-panel active">
+              <label for="scanner-file-input" class="dropzone" id="scanner-dropzone">
+                <input type="file" id="scanner-file-input" accept=".wav,.mp3,.ogg,.flac,.webm,.m4a,audio/*" hidden />
+                <div class="drop-icon-lg">🎵</div>
+                <h3>Drag &amp; Drop Audio File</h3>
+                <p>Supports WAV, MP3, FLAC, OGG, WebM (up to 10 MB)</p>
+                <span class="btn btn-outline btn-sm">Browse Files</span>
+              </label>
+            </div>
+
+            <div id="panel-record" class="tab-panel hidden">
+              <div class="recorder-box">
+                <div class="rec-status">
+                  <span id="rec-indicator" class="rec-dot"></span>
+                  <span id="rec-status-text">Microphone Ready</span>
+                  <strong id="rec-timer" class="mono-tag">00:00</strong>
+                </div>
+                <canvas id="live-waveform" width="520" height="120" class="waveform-canvas"></canvas>
+                <div class="rec-controls">
+                  <button type="button" id="start-rec-btn" class="btn btn-primary">Start Recording</button>
+                  <button type="button" id="stop-rec-btn" class="btn btn-danger hidden">Stop Recording</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="audio-preview-box" class="audio-preview hidden">
+              <div class="preview-top">
+                <div>
+                  <span class="status-chip chip-blue" id="preview-source-badge">Uploaded Audio</span>
+                  <h4 id="preview-filename">audio.mp3</h4>
+                  <p class="mono-tag" id="preview-meta">Duration: --:-- • Size: -- KB</p>
+                </div>
+                <button type="button" id="delete-audio-btn" class="btn btn-ghost btn-sm text-danger">Remove</button>
+              </div>
+
+              <canvas id="static-waveform" width="560" height="90" class="waveform-canvas"></canvas>
+              <audio id="audio-player" controls class="audio-player"></audio>
+              <div id="scanner-error" class="alert alert-error hidden"></div>
+
+              <button type="button" id="analyze-btn" class="btn btn-primary btn-lg btn-full">
+                Analyze Audio
+              </button>
+            </div>
+
+            <div id="scanner-loading" class="scanner-loading hidden">
+              <div class="spinner"></div>
+              <div style="flex:1;">
+                <strong>Running Real-Time AI Detection...</strong>
+                <p id="scanner-loading-step" style="margin:0.2rem 0 0.5rem;font-size:0.86rem;color:#cbd5e1;">
+                  Preparing ONNX model...
+                </p>
+                <div class="bar-track">
+                  <div class="bar-fill" id="model-progress-bar" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card scanner-side-card">
+            <h3>AI Model Details</h3>
+            <ul class="checklist">
+              <li>Model: <strong>ai8shiro/deepfake-audio-wav2vec2-ONNX</strong></li>
+              <li>The first scan downloads the ONNX model weights and caches them in your browser for faster repeat scans.</li>
+              <li>Audio is resampled to <strong>16 kHz mono</strong> (first 30 seconds) before classification.</li>
+              <li>Results come strictly from the neural network—no simulated or hardcoded scores.</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. RESULTS PAGE -->
+    <section id="page-results" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <div>
+            <span class="section-label">Forensic Report</span>
+            <h1>Analysis Results</h1>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="download-json-btn" class="btn btn-outline">Download JSON</button>
+            <button type="button" id="print-report-btn" class="btn btn-outline">Print / PDF</button>
+            <a href="#scanner" class="btn btn-primary" data-route="scanner">New Scan</a>
+          </div>
+        </div>
+
+        <div id="results-empty" class="card empty-state hidden">
+          <p>No report selected. Scan an audio file first.</p>
+          <a href="#scanner" class="btn btn-primary" data-route="scanner">Go to Scanner</a>
+        </div>
+
+        <div id="results-content" class="hidden">
+          <div class="card verdict-card">
+            <div class="verdict-gauge">
+              <svg viewBox="0 0 120 120" class="risk-ring">
+                <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+                <circle cx="60" cy="60" r="52" class="ring-fill" id="risk-ring-fill"></circle>
+              </svg>
+              <div class="risk-ring-label">
+                <strong id="res-risk-score">0</strong>
+                <span>Risk / 100</span>
+              </div>
+            </div>
+
+            <div class="verdict-info">
+              <span class="status-badge" id="res-status-badge">GENUINE</span>
+              <h2 id="res-headline">Analysis Complete</h2>
+              <p id="res-summary" class="verdict-summary"></p>
+              <div class="verdict-pills">
+                <span class="mono-tag">Confidence: <strong id="res-confidence">0%</strong></span>
+                <span class="mono-tag">Model: <strong id="res-model-id">--</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-grid">
+            <div class="card">
+              <h3>Audio Details</h3>
+              <dl class="detail-list" id="res-audio-details"></dl>
+            </div>
+            <div class="card">
+              <h3>Class Probabilities</h3>
+              <div id="res-class-bars" class="class-bars"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recommended Safety Actions</h3>
+            <ul id="res-actions-list" class="actions-list"></ul>
+          </div>
+
+          <div class="disclaimer-box">
+            <strong>Probabilistic Disclaimer:</strong>
+            <p id="res-disclaimer">
+              Detection results are probabilistic indicators based on acoustic patterns and do not constitute proof of identity or fraud.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. HISTORY PAGE -->
+    <section id="page-history" class="page hidden">
+      <div class="container">
+        <div class="page-header">
+          <div>
+            <span class="section-label">Audit Log</span>
+            <h1>Scan History</h1>
+          </div>
+          <a href="#scanner" class="btn btn-primary" data-route="scanner">+ New Scan</a>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar">
+            <input type="search" id="history-search" placeholder="Search by file name..." />
+            <select id="history-filter">
+              <option value="all">All Results</option>
+              <option value="genuine">Genuine</option>
+              <option value="suspicious">Suspicious</option>
+              <option value="inconclusive">Inconclusive</option>
+            </select>
+          </div>
+
+          <div id="history-empty" class="empty-state hidden">
+            <p>No scan history found.</p>
+          </div>
+
+          <div class="table-responsive" id="history-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Date</th>
+                  <th>Duration</th>
+                  <th>Risk Score</th>
+                  <th>Result</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. PROFILE PAGE -->
+    <section id="page-profile" class="page hidden">
+      <div class="container profile-container">
+        <div class="page-header">
+          <div>
+            <span class="section-label">Account</span>
+            <h1>User Profile</h1>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <div class="card">
+            <h3>Profile Information</h3>
+            <form id="profile-form">
+              <div class="form-group">
+                <label for="prof-email">Email</label>
+                <input type="email" id="prof-email" disabled />
+              </div>
+              <div class="form-group">
+                <label for="prof-name">Full Name</label>
+                <input type="text" id="prof-name" required minlength="2" />
+              </div>
+              <div class="form-group">
+                <label for="prof-org">Organization</label>
+                <input type="text" id="prof-org" />
+              </div>
+              <div class="form-group">
+                <label for="prof-role">Role</label>
+                <input type="text" id="prof-role" />
+              </div>
+              <div id="profile-msg" class="alert hidden"></div>
+              <button type="submit" id="profile-save-btn" class="btn btn-primary">Save Changes</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Session &amp; Privacy</h3>
+            <p class="muted-text">
+              AI inference executes locally inside your browser via WebAssembly/ONNX. Raw audio files are never uploaded to external inference servers.
+            </p>
+            <button type="button" id="profile-logout-btn" class="btn btn-danger btn-full" style="margin-top:1rem;">Logout</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>EchoShield AI</strong> • SIH26104</div>
+      <div>Automated detection is probabilistic and is not proof of fraud or identity.</div>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
