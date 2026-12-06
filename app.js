@@ -3,7 +3,7 @@ import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 env.allowLocalModels = false;
 
 // Optional: Paste your public Supabase Project URL & Anon Key to persist users & scans in Supabase.
-// Leave empty to use browser localStorage immediately with zero backend setup.
+// Note: Turn OFF "Confirm email" in Supabase -> Authentication -> Providers -> Email to skip email verification.
 const SUPABASE_URL = 'https://dnvutkwiafnfvlcdnrcw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_tkMWD1HcVzL6xcn5k_qOAw_LT7HvgH5';
 
@@ -91,12 +91,36 @@ function statusBadgeHtml(status) {
   return `<span class="status-badge status-${escapeHtml(s)}">${escapeHtml(label)}</span>`;
 }
 
-// ==================== Auth & Storage ====================
+// ==================== Auth & Storage (No Email Verification) ====================
 const LS_USER_KEY = 'echoshield_local_user';
+const LS_ACCOUNTS_KEY = 'echoshield_local_accounts';
 const LS_SCANS_KEY = 'echoshield_local_scans';
 
 function usingSupabase() {
   return Boolean(state.supabase);
+}
+
+async function hashPassword(password) {
+  if (window.crypto?.subtle) {
+    const data = new TextEncoder().encode(password);
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return btoa(unescape(encodeURIComponent(password)));
+}
+
+function loadLocalAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_ACCOUNTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAccounts(accounts) {
+  localStorage.setItem(LS_ACCOUNTS_KEY, JSON.stringify(accounts));
 }
 
 async function initAuth() {
@@ -142,14 +166,18 @@ async function handleLogin(e) {
   e.preventDefault();
   const errEl = $('login-error');
   errEl.classList.add('hidden');
-  const email = $('login-email').value.trim();
+  const email = $('login-email').value.trim().toLowerCase();
   const password = $('login-password').value;
 
-  if (!email || password.length < 6) {
+  if (!email || !email.includes('@') || password.length < 6) {
     errEl.textContent = 'Enter a valid email and password (min 6 characters).';
     errEl.classList.remove('hidden');
     return;
   }
+
+  const btn = $('login-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Signing in...';
 
   try {
     if (usingSupabase()) {
@@ -158,24 +186,36 @@ async function handleLogin(e) {
       state.session = data.session;
       state.user = data.user;
     } else {
-      const localUser = {
-        id: 'local-' + btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12),
-        email,
-        full_name: email.split('@')[0],
-        organization: 'EchoShield Analyst',
-        role: 'Security Analyst',
-        created_at: new Date().toISOString(),
+      const accounts = loadLocalAccounts();
+      const account = accounts.find((acc) => acc.email === email);
+      if (!account) {
+        throw new Error('No account found for this email. Please click "Create one instantly" below.');
+      }
+      const pwHash = await hashPassword(password);
+      if (account.passwordHash !== pwHash) {
+        throw new Error('Incorrect password. Please try again.');
+      }
+      const activeUser = {
+        id: account.id,
+        email: account.email,
+        full_name: account.full_name,
+        organization: account.organization,
+        role: account.role,
+        created_at: account.created_at,
       };
-      localStorage.setItem(LS_USER_KEY, JSON.stringify(localUser));
-      state.user = localUser;
-      state.session = { user: localUser };
+      localStorage.setItem(LS_USER_KEY, JSON.stringify(activeUser));
+      state.user = activeUser;
+      state.session = { user: activeUser };
     }
     updateAuthUI();
-    showToast('Signed in.', 'success');
-    navigateTo('scanner');
+    showToast('Signed in successfully.', 'success');
+    navigateTo('dashboard');
   } catch (err) {
     errEl.textContent = err.message || 'Login failed.';
     errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
   }
 }
 
@@ -188,15 +228,34 @@ async function handleRegister(e) {
 
   const fullName = $('reg-name').value.trim();
   const organization = $('reg-org').value.trim();
-  const email = $('reg-email').value.trim();
+  const email = $('reg-email').value.trim().toLowerCase();
   const password = $('reg-password').value;
   const confirm = $('reg-confirm').value;
 
-  if (fullName.length < 2 || password.length < 8 || password !== confirm) {
-    errEl.textContent = 'Check your name, password (min 8 chars), and confirmation.';
+  if (fullName.length < 2) {
+    errEl.textContent = 'Please enter your full name.';
     errEl.classList.remove('hidden');
     return;
   }
+  if (!email || !email.includes('@')) {
+    errEl.textContent = 'Please enter a valid email format (e.g., name@example.com).';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (password.length < 6) {
+    errEl.textContent = 'Password must be at least 6 characters.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (password !== confirm) {
+    errEl.textContent = 'Passwords do not match.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const btn = $('register-submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
 
   try {
     if (usingSupabase()) {
@@ -210,30 +269,52 @@ async function handleRegister(e) {
         state.session = data.session;
         state.user = data.user;
         updateAuthUI();
-        navigateTo('scanner');
+        showToast('Account created and signed in!', 'success');
+        navigateTo('dashboard');
       } else {
-        okEl.textContent = 'Account created! Verify your email before signing in.';
-        okEl.classList.remove('hidden');
+        throw new Error(
+          'Your Supabase project still has "Confirm email" enabled. Turn it OFF in Supabase Dashboard -> Authentication -> Providers -> Email.'
+        );
       }
     } else {
-      const localUser = {
-        id: 'local-' + crypto.randomUUID().slice(0, 8),
+      const accounts = loadLocalAccounts();
+      if (accounts.some((acc) => acc.email === email)) {
+        throw new Error('An account with this email already exists. Please sign in.');
+      }
+      const pwHash = await hashPassword(password);
+      const newAccount = {
+        id: 'local-' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Date.now().toString(36)),
         email,
+        passwordHash: pwHash,
         full_name: fullName,
         organization,
         role: 'Security Analyst',
         created_at: new Date().toISOString(),
       };
-      localStorage.setItem(LS_USER_KEY, JSON.stringify(localUser));
-      state.user = localUser;
-      state.session = { user: localUser };
+      accounts.push(newAccount);
+      saveLocalAccounts(accounts);
+
+      const activeUser = {
+        id: newAccount.id,
+        email: newAccount.email,
+        full_name: newAccount.full_name,
+        organization: newAccount.organization,
+        role: newAccount.role,
+        created_at: newAccount.created_at,
+      };
+      localStorage.setItem(LS_USER_KEY, JSON.stringify(activeUser));
+      state.user = activeUser;
+      state.session = { user: activeUser };
       updateAuthUI();
-      showToast('Account created.', 'success');
-      navigateTo('scanner');
+      showToast('Account created and signed in!', 'success');
+      navigateTo('dashboard');
     }
   } catch (err) {
     errEl.textContent = err.message || 'Registration failed.';
     errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
   }
 }
 
@@ -245,12 +326,15 @@ async function handleLogout() {
   state.session = null;
   state.user = null;
   updateAuthUI();
+  showToast('Logged out.');
   navigateTo('landing');
 }
 
 function loadLocalScans() {
   try {
-    return JSON.parse(localStorage.getItem(LS_SCANS_KEY) || '[]');
+    const all = JSON.parse(localStorage.getItem(LS_SCANS_KEY) || '[]');
+    if (!state.user) return all;
+    return all.filter((s) => !s.user_id || s.user_id === state.user.id);
   } catch {
     return [];
   }
@@ -290,10 +374,16 @@ async function saveScanReport(report) {
     return report;
   }
 
-  const existing = loadLocalScans();
-  existing.unshift(report);
-  localStorage.setItem(LS_SCANS_KEY, JSON.stringify(existing.slice(0, 50)));
-  return report;
+  let all = [];
+  try {
+    all = JSON.parse(localStorage.getItem(LS_SCANS_KEY) || '[]');
+  } catch {
+    all = [];
+  }
+  const entry = { ...report, user_id: state.user?.id || null };
+  all.unshift(entry);
+  localStorage.setItem(LS_SCANS_KEY, JSON.stringify(all.slice(0, 100)));
+  return entry;
 }
 
 async function fetchScans() {
@@ -319,8 +409,13 @@ async function deleteScanById(scanId) {
     if (error) throw error;
     return;
   }
-  const filtered = loadLocalScans().filter((s) => s.id !== scanId);
-  localStorage.setItem(LS_SCANS_KEY, JSON.stringify(filtered));
+  let all = [];
+  try {
+    all = JSON.parse(localStorage.getItem(LS_SCANS_KEY) || '[]');
+  } catch {
+    all = [];
+  }
+  localStorage.setItem(LS_SCANS_KEY, JSON.stringify(all.filter((s) => s.id !== scanId)));
 }
 
 // ==================== Real ONNX AI Inference ====================
@@ -363,7 +458,6 @@ async function runInferenceWithFallback(samples) {
     }
   }
 
-  // Final fallback with explicit fp32 if cached q8 failed at runtime
   try {
     state.detectorPromise = loadDetectorWithDtype('fp32');
     const detector = await state.detectorPromise;
@@ -481,7 +575,7 @@ async function analyzeCurrentAudio() {
     const calibrated = calibratePredictions(predictions, audioInfo.analyzedDuration);
 
     const report = {
-      id: crypto.randomUUID(),
+      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36),
       file_name: state.currentAudio.fileName,
       mime_type: state.currentAudio.mimeType,
       file_size_bytes: state.currentAudio.blob.size,
@@ -1134,6 +1228,13 @@ async function saveProfile(e) {
     } else {
       state.user = { ...state.user, full_name: fullName, organization, role };
       localStorage.setItem(LS_USER_KEY, JSON.stringify(state.user));
+
+      const accounts = loadLocalAccounts();
+      const idx = accounts.findIndex((a) => a.email === state.user.email);
+      if (idx !== -1) {
+        accounts[idx] = { ...accounts[idx], full_name: fullName, organization, role };
+        saveLocalAccounts(accounts);
+      }
     }
     updateAuthUI();
     const msgEl = $('profile-msg');
