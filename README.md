@@ -1,4 +1,4 @@
-# 🎙️ EchoShield AI – AI-Powered Voice Cloning Detection System
+# 🎙️ EchoShield – AI-Powered Voice Cloning Detection System
 
 **Detect the Fake. Protect the Voice.**
 
@@ -153,7 +153,7 @@ The project focuses on AI-powered audio analysis, fraud awareness, and digital s
 
 ## 👩‍💻 Project Information
 
-**Project Name:** EchoShield AI
+**Project Name:** EchoShield 
 
 **Domain:** Artificial Intelligence / Cybersecurity
 
@@ -167,8 +167,8 @@ The project focuses on AI-powered audio analysis, fraud awareness, and digital s
 
 ## 📜 Disclaimer
 
-EchoShield AI is developed for educational, research, and awareness purposes. Its results should be treated as indicators rather than definitive proof that an audio recording is genuine or synthetic.
+EchoShield is developed for educational, research, and awareness purposes. Its results should be treated as indicators rather than definitive proof that an audio recording is genuine or synthetic.
 
 ---
 
-**EchoShield AI – Building a Safer Future Against Voice Cloning Threats.**
+**EchoShield – Building a Safer Future Against Voice Cloning Threats.**
