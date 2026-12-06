@@ -598,9 +598,16 @@ async function analyzeCurrentAudio() {
       disclaimer: DISCLAIMER_TEXT,
     };
 
-    state.currentReport = await saveScanReport(report);
-    showToast('Real-time AI analysis complete.', 'success');
+    try {
+      state.currentReport = await saveScanReport(report);
+      showToast('Real-time AI analysis complete.', 'success');
+    } catch (saveErr) {
+      state.currentReport = report;
+      showToast(`Analysis complete (DB save warning: ${saveErr.message})`, 'error');
+    }
     navigateTo('results');
+
+    
   } catch (err) {
     errBox.textContent = `Detection unavailable: ${err.message}`;
     errBox.classList.remove('hidden');
